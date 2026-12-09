@@ -66,8 +66,8 @@ describe('placement integration helpers', () => {
     ]);
 
     expect(summary.byRack).toEqual([
-      { source: 'RAK-A · Rak A', count: 1 },
-      { source: 'RAK-B · Rak B', count: 1 },
+      { source: 'RAK-A', count: 1 },
+      { source: 'RAK-B', count: 1 },
     ]);
     expect(summary.byProduct).toEqual([{ product: 'Susu UHT 250 ml', count: 2 }]);
   });

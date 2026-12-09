@@ -11,7 +11,7 @@ export type RelocationProductSummary = {
 };
 
 function rackLabel(rack: PreviewItem['current_rack']): string {
-  return rack ? `${rack.code}${rack.name ? ` · ${rack.name}` : ''}` : 'Rak asal tidak tersedia';
+  return rack?.code ? rack.code : 'Rak asal tidak tersedia';
 }
 
 export function summarizeRelocation(items: PreviewItem[]): {

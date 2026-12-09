@@ -67,7 +67,7 @@ describe('stocktake integration helpers', () => {
 
     expect(stocktakeStatusLabel(report.session.status)).toBe('Draft');
     expect(stocktakeResultLabel(item.result)).toBe('Sesuai');
-    expect(stocktakeItemLocation(item)).toBe('RAK-A · Rak A');
+    expect(stocktakeItemLocation(item)).toBe('RAK-A');
     expect(stocktakeResultLabel('lifecycle_changed')).toBe('Lifecycle berubah');
   });
 

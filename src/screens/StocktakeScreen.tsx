@@ -34,6 +34,10 @@ import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { EmptyState } from '../components/EmptyState';
 import { Screen } from '../components/Screen';
+import {
+  SuccessModal,
+  type SuccessModalDetail,
+} from '../components/SuccessModal';
 import { localDateTime } from '../domain/datetime';
 import { BUSINESS_MESSAGES, errorMessage } from '../domain/placementErrors';
 import {
@@ -54,6 +58,13 @@ import { fonts, radius, spacing, type, type ColorPalette } from '../theme';
 import { useThemeStyles } from '../state/SettingsProvider';
 
 type SubmitState = 'idle' | 'loading' | 'success' | 'error';
+
+type SuccessInfo = {
+  title: string;
+  message: string;
+  statusLabel: string;
+  details: SuccessModalDetail[];
+};
 
 function rfidKey(value: string): string {
   return value.trim().toUpperCase();
@@ -127,7 +138,6 @@ export function StocktakeScreen() {
   );
   const [scannedRfidNumbers, setScannedRfidNumbers] = useState<string[]>([]);
   const [notes, setNotes] = useState('');
-  const [manualRfid, setManualRfid] = useState('');
   const [expandedRacks, setExpandedRacks] = useState<Record<string, boolean>>(
     {},
   );
@@ -139,6 +149,7 @@ export function StocktakeScreen() {
   const [submitState, setSubmitState] = useState<SubmitState>('idle');
   const [error, setError] = useState<string>();
   const [successText, setSuccessText] = useState<string>();
+  const [successInfo, setSuccessInfo] = useState<SuccessInfo | null>(null);
   const scannedKeys = useRef(new Set<string>());
   const autoRetried = useRef(false);
 
@@ -231,6 +242,27 @@ export function StocktakeScreen() {
       !processingScan,
     onTag,
   });
+
+  const clearAllRfid = useCallback(() => {
+    if (scannedRfidNumbers.length === 0 || pending || processingScan) return;
+    Alert.alert(
+      'Hapus semua UID',
+      'Semua UID pada buffer scan akan dihapus dari daftar.',
+      [
+        { text: 'Batal', style: 'cancel' },
+        {
+          text: 'Hapus semua',
+          style: 'destructive',
+          onPress: () => {
+            if (reader.reading) void reader.stop();
+            scannedKeys.current.clear();
+            setScannedRfidNumbers([]);
+            setError(undefined);
+          },
+        },
+      ],
+    );
+  }, [pending, processingScan, reader, scannedRfidNumbers.length]);
 
   const sendSavedScan = useCallback(
     async (submission: PendingStocktakeScan) => {
@@ -386,6 +418,39 @@ export function StocktakeScreen() {
       setSuccessText(
         'Laporan opname berhasil disubmit dan tidak dapat diedit lagi.',
       );
+      setSuccessInfo({
+        title: 'Opname berhasil disubmit',
+        message:
+          'Laporan opname sudah final dan tidak dapat diedit lagi.',
+        statusLabel: stocktakeStatusLabel(result.report.session.status),
+        details: [
+          {
+            label: 'Sesi',
+            value: result.report.session.session_number ?? '-',
+          },
+          {
+            label: 'Status',
+            value: stocktakeStatusLabel(result.report.session.status),
+          },
+          { label: 'Sesuai', value: String(result.report.summary.scanned_count) },
+          {
+            label: 'Ekspektasi',
+            value: String(result.report.summary.expected_count),
+          },
+          {
+            label: 'Belum terbaca',
+            value: String(result.report.summary.missing_count),
+          },
+          {
+            label: 'Lifecycle berubah',
+            value: String(result.report.summary.changed_count),
+          },
+          {
+            label: 'Scan ditolak',
+            value: String(result.report.summary.rejected_count),
+          },
+        ],
+      });
       setScannedRfidNumbers([]);
       scannedKeys.current.clear();
       await loadSessions();
@@ -728,35 +793,19 @@ export function StocktakeScreen() {
               ? reader.status.message
               : 'Mode reader simulasi aktif.'}
           </Text>
-          <View style={styles.manualRow}>
-            <TextInput
-              value={manualRfid}
-              onChangeText={setManualRfid}
-              onSubmitEditing={() => {
-                addRfid(manualRfid);
-                setManualRfid('');
-              }}
-              placeholder="Masukkan RFID manual"
-              placeholderTextColor={colors.faint}
-              autoCapitalize="characters"
-              style={styles.input}
-              editable={!pending && !processingScan}
-              returnKeyType="done"
-            />
-            <Button
-              label="Tambah"
-              compact
-              variant="secondary"
-              onPress={() => {
-                addRfid(manualRfid);
-                setManualRfid('');
-              }}
-              disabled={
-                Boolean(pending) || processingScan || !manualRfid.trim()
-              }
-            />
+          <View style={styles.bufferRow}>
+            <Text style={styles.bufferLabel}>{bufferLabel}</Text>
+            {scannedRfidNumbers.length > 0 ? (
+              <Pressable
+                onPress={clearAllRfid}
+                disabled={Boolean(pending) || processingScan}
+                style={styles.clearAllButton}
+                accessibilityLabel="Hapus semua UID"
+              >
+                <Text style={styles.clearAllText}>Hapus semua</Text>
+              </Pressable>
+            ) : null}
           </View>
-          <Text style={styles.bufferLabel}>{bufferLabel}</Text>
           {scannedRfidNumbers.map((rfid, index) => (
             <View
               key={rfid}
@@ -881,6 +930,15 @@ export function StocktakeScreen() {
           </Text>
         </Card>
       )}
+
+      <SuccessModal
+        visible={Boolean(successInfo)}
+        title={successInfo?.title ?? ''}
+        message={successInfo?.message}
+        statusLabel={successInfo?.statusLabel}
+        details={successInfo?.details}
+        onClose={() => setSuccessInfo(null)}
+      />
     </Screen>
   );
 }
@@ -1080,17 +1138,25 @@ const createStyles = (colors: ColorPalette) => StyleSheet.create({
     textTransform: 'none',
     letterSpacing: 0,
   },
-  manualRow: {
+  bufferRow: {
     flexDirection: 'row',
-    gap: spacing.sm,
     alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
     marginTop: spacing.md,
   },
   bufferLabel: {
     ...type.small,
     color: colors.accent,
-    marginTop: spacing.md,
     fontWeight: '700',
+  },
+  clearAllButton: { paddingVertical: spacing.xs, paddingHorizontal: spacing.sm },
+  clearAllText: {
+    ...type.tiny,
+    color: colors.danger,
+    fontWeight: '700',
+    textTransform: 'none',
+    letterSpacing: 0,
   },
   rfidRow: {
     flexDirection: 'row',

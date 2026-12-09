@@ -22,7 +22,7 @@ export function stocktakeStatusLabel(status?: StocktakeStatus): string {
 }
 
 export function stocktakeRackLabel(rack?: StocktakeRack['rack'] | null): string {
-  return rack ? `${rack.code}${rack.name ? ` · ${rack.name}` : ''}` : 'Rak tidak tersedia';
+  return rack?.code ? rack.code : 'Rak tidak tersedia';
 }
 
 export function stocktakeItemLocation(item: StocktakeItem): string {

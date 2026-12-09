@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 
 import {
@@ -17,6 +17,10 @@ import { Badge } from '../components/Badge';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { EmptyState } from '../components/EmptyState';
+import {
+  SuccessModal,
+  type SuccessModalDetail,
+} from '../components/SuccessModal';
 import { useUhfReader } from '../reader/useUhfReader';
 import { playScanFeedback } from '../reader/scanFeedback';
 import { Screen } from '../components/Screen';
@@ -34,6 +38,13 @@ import { useThemeStyles } from '../state/SettingsProvider';
 import { getPendingRelocationSubmission } from '../storage/relocationSubmissionRepo';
 
 type SubmitState = 'idle' | 'loading' | 'success' | 'error';
+
+type SuccessInfo = {
+  title: string;
+  message: string;
+  statusLabel: string;
+  details: SuccessModalDetail[];
+};
 
 function errorMessage(error: unknown): string {
   return placementErrorMessage(error, 'Placement gagal diproses.');
@@ -61,7 +72,7 @@ export function PlacementScreen() {
   const [validating, setValidating] = useState(false);
   const [submitState, setSubmitState] = useState<SubmitState>('idle');
   const [error, setError] = useState<string>();
-  const [successText, setSuccessText] = useState<string>();
+  const [successInfo, setSuccessInfo] = useState<SuccessInfo | null>(null);
   const [pending, setPending] = useState<PendingPlacementSubmission | null>(null);
   const [blockedByRelocation, setBlockedByRelocation] = useState(false);
   const autoRetried = useRef(false);
@@ -95,7 +106,6 @@ export function PlacementScreen() {
       setValidatedItems([]);
       setSelectedRack(null);
       setError(undefined);
-      setSuccessText(undefined);
     },
     [settings.haptics],
   );
@@ -160,11 +170,27 @@ export function PlacementScreen() {
       setValidatedItems([]);
       setPreview(null);
       setSelectedRack(null);
-      setSuccessText(
-        `${result.data.total_placed ?? submission.rfidNumbers.length} barang berhasil ditempatkan${
-          result.data.placed_at ? ` pada ${localDateTime(result.data.placed_at)}` : '.'
-        }`,
-      );
+      const totalPlaced =
+        result.data.total_placed ?? submission.rfidNumbers.length;
+      setSuccessInfo({
+        title: 'Placement berhasil',
+        message: `${totalPlaced} barang berhasil ditempatkan.`,
+        statusLabel: 'Sudah ditempatkan',
+        details: [
+          { label: 'Jumlah', value: `${totalPlaced} barang` },
+          ...(result.data.rack?.code
+            ? [{ label: 'Rak', value: result.data.rack.code }]
+            : []),
+          ...(result.data.placed_at
+            ? [
+                {
+                  label: 'Waktu',
+                  value: localDateTime(result.data.placed_at),
+                },
+              ]
+            : []),
+        ],
+      });
     } catch (submitError) {
       setPending(submission);
       setSubmitState('error');
@@ -230,6 +256,30 @@ export function PlacementScreen() {
     setError(undefined);
   }, []);
 
+  const clearAllRfid = useCallback(() => {
+    if (scannedRfidNumbers.length === 0) return;
+    Alert.alert(
+      'Hapus semua UID',
+      'Semua UID hasil scan akan dihapus dari daftar.',
+      [
+        { text: 'Batal', style: 'cancel' },
+        {
+          text: 'Hapus semua',
+          style: 'destructive',
+          onPress: () => {
+            if (reader.reading) void reader.stop();
+            scannedRfidKeys.current.clear();
+            setScannedRfidNumbers([]);
+            setValidatedItems([]);
+            setPreview(null);
+            setSelectedRack(null);
+            setError(undefined);
+          },
+        },
+      ],
+    );
+  }, [reader, scannedRfidNumbers.length]);
+
   const validationPassed = Boolean(
     preview?.eligible &&
       validatedItems.length === scannedRfidNumbers.length &&
@@ -288,13 +338,6 @@ export function PlacementScreen() {
         </Card>
       ) : null}
 
-      {successText ? (
-        <Card tone="accent" style={styles.card}>
-          <Text style={styles.successTitle}>Placement berhasil</Text>
-          <Text style={styles.successText}>{successText}</Text>
-        </Card>
-      ) : null}
-
       {error ? (
         <Card tone="danger" style={styles.card}>
           <Text style={styles.errorTitle}>Perlu perhatian</Text>
@@ -322,7 +365,19 @@ export function PlacementScreen() {
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>RFID terbaca</Text>
-        <Text style={styles.sectionCount}>{scannedRfidNumbers.length} barang</Text>
+        <View style={styles.sectionActions}>
+          <Text style={styles.sectionCount}>{scannedRfidNumbers.length} barang</Text>
+          {scannedRfidNumbers.length > 0 ? (
+            <Pressable
+              onPress={clearAllRfid}
+              disabled={Boolean(pending)}
+              style={styles.clearAllButton}
+              accessibilityLabel="Hapus semua UID"
+            >
+              <Text style={styles.clearAllText}>Hapus semua</Text>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
       {scannedRfidNumbers.length === 0 ? (
         <EmptyState title="Belum ada RFID" description="Hasil scan akan tampil di sini." />
@@ -411,6 +466,15 @@ export function PlacementScreen() {
         disabled={!canSubmit}
         style={styles.submitButton}
       />
+
+      <SuccessModal
+        visible={Boolean(successInfo)}
+        title={successInfo?.title ?? ''}
+        message={successInfo?.message}
+        statusLabel={successInfo?.statusLabel}
+        details={successInfo?.details}
+        onClose={() => setSuccessInfo(null)}
+      />
     </Screen>
   );
 }
@@ -429,8 +493,11 @@ const createStyles = (colors: ColorPalette) => StyleSheet.create({
   buttonBottom: { marginBottom: spacing.md },
   readerStatus: { ...type.tiny, color: colors.faint, marginTop: spacing.sm, textTransform: 'none', letterSpacing: 0 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },
+  sectionActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   sectionTitle: { ...type.h2, color: colors.text },
   sectionCount: { ...type.tiny, color: colors.accent, textTransform: 'none', letterSpacing: 0 },
+  clearAllButton: { paddingVertical: spacing.xs, paddingHorizontal: spacing.sm },
+  clearAllText: { ...type.tiny, color: colors.danger, fontWeight: '700', textTransform: 'none', letterSpacing: 0 },
   rfidRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.md },
   divider: { borderTopWidth: 1, borderTopColor: colors.border },
   itemMain: { flex: 1 },
@@ -452,8 +519,6 @@ const createStyles = (colors: ColorPalette) => StyleSheet.create({
   reviewTotal: { ...type.title, color: colors.accent, marginTop: spacing.md },
   submitButton: { marginBottom: spacing.xl },
   requestId: { ...type.tiny, color: colors.faint, fontFamily: fonts.mono, marginTop: spacing.sm, textTransform: 'none', letterSpacing: 0 },
-  successTitle: { ...type.h2, color: colors.new },
-  successText: { ...type.small, color: colors.text, marginTop: spacing.xs },
   errorTitle: { ...type.h2, color: colors.danger },
   errorText: { ...type.small, color: colors.text, marginTop: spacing.xs, lineHeight: 19 },
 });

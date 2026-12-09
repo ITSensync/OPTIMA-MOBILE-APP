@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 
 import {
@@ -16,6 +16,10 @@ import { Badge } from '../components/Badge';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { EmptyState } from '../components/EmptyState';
+import {
+  SuccessModal,
+  type SuccessModalDetail,
+} from '../components/SuccessModal';
 import { summarizeRelocation } from '../domain/relocation';
 import { errorMessage, previewItemMessage } from '../domain/placementErrors';
 import { localDateTime } from '../domain/datetime';
@@ -35,6 +39,13 @@ import { useThemeStyles } from '../state/SettingsProvider';
 
 type SubmitState = 'idle' | 'loading' | 'success' | 'error';
 
+type SuccessInfo = {
+  title: string;
+  message: string;
+  statusLabel: string;
+  details: SuccessModalDetail[];
+};
+
 function rfidKey(value: string): string {
   return value.trim().toUpperCase();
 }
@@ -45,7 +56,7 @@ function requestId(): string {
 }
 
 function rackLabel(rack?: PreviewItem['current_rack'] | null): string {
-  return rack ? `${rack.code}${rack.name ? ` · ${rack.name}` : ''}` : 'Tidak tersedia';
+  return rack?.code ? rack.code : 'Tidak tersedia';
 }
 
 function expiryLabel(value?: string | null): string {
@@ -54,7 +65,7 @@ function expiryLabel(value?: string | null): string {
 
 export function RelocationScreen() {
   const focused = useIsFocused();
-  const { settings, colors } = useSettings();
+  const { settings } = useSettings();
   const styles = useThemeStyles(createStyles);
   const [racks, setRacks] = useState<Rack[]>([]);
   const [targetRack, setTargetRack] = useState<Rack | null>(null);
@@ -65,8 +76,7 @@ export function RelocationScreen() {
   const [validating, setValidating] = useState(false);
   const [submitState, setSubmitState] = useState<SubmitState>('idle');
   const [error, setError] = useState<string>();
-  const [successText, setSuccessText] = useState<string>();
-  const [manualRfid, setManualRfid] = useState('');
+  const [successInfo, setSuccessInfo] = useState<SuccessInfo | null>(null);
   const [pending, setPending] = useState<PendingRelocationSubmission | null>(null);
   const [blockedByPlacement, setBlockedByPlacement] = useState(false);
   const scannedKeys = useRef(new Set<string>());
@@ -99,7 +109,6 @@ export function RelocationScreen() {
     setPreview(null);
     setPreviewItems([]);
     setError(undefined);
-    setSuccessText(undefined);
   }, [settings.haptics]);
 
   const onTag = useCallback((event: { epc: string; at: number }) => addRfid(event.epc), [addRfid]);
@@ -148,11 +157,29 @@ export function RelocationScreen() {
       setPreviewItems([]);
       setPreview(null);
       setTargetRack(null);
-      setSuccessText(
-        `${result.data.total_relocated ?? result.data.total_placed ?? submission.rfidNumbers.length} barang berhasil dipindahkan${
-          result.data.placed_at ? ` pada ${localDateTime(result.data.placed_at)}` : '.'
-        }`,
-      );
+      const totalRelocated =
+        result.data.total_relocated ??
+        result.data.total_placed ??
+        submission.rfidNumbers.length;
+      setSuccessInfo({
+        title: 'Relocation berhasil',
+        message: `${totalRelocated} barang berhasil dipindahkan.`,
+        statusLabel: 'Dipindahkan',
+        details: [
+          { label: 'Jumlah', value: `${totalRelocated} barang` },
+          ...(result.data.rack?.code
+            ? [{ label: 'Tujuan', value: result.data.rack.code }]
+            : []),
+          ...(result.data.placed_at
+            ? [
+                {
+                  label: 'Waktu',
+                  value: localDateTime(result.data.placed_at),
+                },
+              ]
+            : []),
+        ],
+      });
     } catch (submitError) {
       setPending(submission);
       setSubmitState('error');
@@ -196,6 +223,29 @@ export function RelocationScreen() {
     setError(undefined);
   }, []);
 
+  const clearAllRfid = useCallback(() => {
+    if (scannedRfidNumbers.length === 0) return;
+    Alert.alert(
+      'Hapus semua UID',
+      'Semua UID hasil scan akan dihapus dari daftar.',
+      [
+        { text: 'Batal', style: 'cancel' },
+        {
+          text: 'Hapus semua',
+          style: 'destructive',
+          onPress: () => {
+            if (reader.reading) void reader.stop();
+            scannedKeys.current.clear();
+            setScannedRfidNumbers([]);
+            setPreview(null);
+            setPreviewItems([]);
+            setError(undefined);
+          },
+        },
+      ],
+    );
+  }, [reader, scannedRfidNumbers.length]);
+
   const submit = useCallback(async () => {
     const eligible = Boolean(
       targetRack && preview?.eligible &&
@@ -228,7 +278,7 @@ export function RelocationScreen() {
     previewItems.length > 0 && previewItems.every(item => item.eligible),
   );
   const summary = useMemo(() => summarizeRelocation(previewItems), [previewItems]);
-  const targetLabel = targetRack ? `${targetRack.code} · ${targetRack.name}` : 'Belum dipilih';
+  const targetLabel = targetRack ? targetRack.code : 'Belum dipilih';
 
   return (
     <Screen scroll contentStyle={styles.screen}>
@@ -257,7 +307,6 @@ export function RelocationScreen() {
         </Card>
       ) : null}
 
-      {successText ? <Card tone="accent" style={styles.card}><Text style={styles.successTitle}>Relocation berhasil</Text><Text style={styles.successText}>{successText}</Text></Card> : null}
       {error ? <Card tone="danger" style={styles.card}><Text style={styles.errorTitle}>Perlu perhatian</Text><Text style={styles.errorText}>{error}</Text></Card> : null}
 
       <Card style={styles.card}>
@@ -269,7 +318,7 @@ export function RelocationScreen() {
           const active = targetRack?.id === rack.id;
           const disabled = Boolean(pending) || blockedByPlacement || scannedRfidNumbers.length > 0;
           return <Pressable key={rack.id} onPress={() => { setTargetRack(rack); setPreview(null); setPreviewItems([]); setError(undefined); }} disabled={disabled} accessibilityState={{ disabled, selected: active }} style={[styles.rackRow, active && styles.rackRowActive, disabled && styles.rackRowDisabled]}>
-            <View style={styles.itemMain}><Text style={[styles.rackCode, active && styles.activeText]}>{rack.code}</Text><Text style={styles.itemNote}>{rack.name}</Text>{rack.description ? <Text style={styles.itemNote}>{rack.description}</Text> : null}</View>
+            <View style={styles.itemMain}><Text style={[styles.rackCode, active && styles.activeText]}>{rack.code}</Text></View>
             {active ? <Badge label="TUJUAN" variant="accent" /> : null}
           </Pressable>;
         })}
@@ -280,13 +329,19 @@ export function RelocationScreen() {
         <Text style={styles.helper}>Pilih tujuan terlebih dahulu. RFID duplicate otomatis diabaikan.</Text>
         {settings.readerMode === 'sdk' ? <Button label={reader.reading ? 'Stop scan' : 'Mulai scan'} variant={reader.reading ? 'danger' : 'primary'} compact onPress={() => void (reader.reading ? reader.stop() : reader.start())} disabled={!targetRack || Boolean(pending) || blockedByPlacement} style={styles.buttonTop} /> : null}
         <Text style={styles.readerStatus}>{settings.readerMode === 'sdk' ? reader.status.message : 'Mode reader simulasi aktif.'}</Text>
-        <View style={styles.manualRow}>
-          <TextInput value={manualRfid} onChangeText={setManualRfid} onSubmitEditing={() => { addRfid(manualRfid); setManualRfid(''); }} placeholder="Masukkan RFID manual" placeholderTextColor={colors.faint} autoCapitalize="characters" style={styles.input} editable={Boolean(targetRack) && !pending && !blockedByPlacement} returnKeyType="done" />
-          <Button label="Tambah" compact variant="secondary" onPress={() => { addRfid(manualRfid); setManualRfid(''); }} disabled={!targetRack || Boolean(pending) || blockedByPlacement || !manualRfid.trim()} />
-        </View>
       </Card>
 
-      <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>RFID terbaca</Text><Text style={styles.sectionCount}>{scannedRfidNumbers.length} barang</Text></View>
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>RFID terbaca</Text>
+        <View style={styles.sectionActions}>
+          <Text style={styles.sectionCount}>{scannedRfidNumbers.length} barang</Text>
+          {scannedRfidNumbers.length > 0 ? (
+            <Pressable onPress={clearAllRfid} disabled={Boolean(pending)} style={styles.clearAllButton} accessibilityLabel="Hapus semua UID">
+              <Text style={styles.clearAllText}>Hapus semua</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
       {scannedRfidNumbers.length === 0 ? <EmptyState title="Belum ada RFID" description="Scan RFID dari satu atau beberapa rak asal." /> : <Card style={styles.card}>{scannedRfidNumbers.map((rfid, index) => {
         const item = previewItems.find(row => row.rfid_number === rfid);
         return <View key={rfid} style={[styles.rfidRow, index > 0 && styles.divider]}><View style={styles.itemMain}><Text style={styles.rfid}>{rfid}</Text>{item?.product_name ? <Text style={styles.itemNote}>{item.product_name}</Text> : null}{item && !item.eligible ? <Text style={styles.itemError}>{previewItemMessage(item) ?? 'RFID tidak eligible.'}</Text> : null}{item?.eligible ? <Text style={styles.itemEligible}>Eligible · {rackLabel(item.current_rack)}</Text> : null}</View><Pressable onPress={() => removeRfid(rfid)} style={styles.removeButton} accessibilityLabel={`Hapus ${rfid}`}><Text style={styles.removeText}>Hapus</Text></Pressable></View>;
@@ -302,6 +357,15 @@ export function RelocationScreen() {
       </Card> : null}
 
       <Button label={submitState === 'loading' ? 'Mengirim relocation…' : 'Konfirmasi & submit relocation'} loading={submitState === 'loading'} onPress={() => void submit()} disabled={!validationPassed || !targetRack || Boolean(pending) || blockedByPlacement || submitState === 'loading'} style={styles.submitButton} />
+
+      <SuccessModal
+        visible={Boolean(successInfo)}
+        title={successInfo?.title ?? ''}
+        message={successInfo?.message}
+        statusLabel={successInfo?.statusLabel}
+        details={successInfo?.details}
+        onClose={() => setSuccessInfo(null)}
+      />
     </Screen>
   );
 }
@@ -319,11 +383,12 @@ const createStyles = (colors: ColorPalette) => StyleSheet.create({
   buttonTop: { marginTop: spacing.md },
   buttonBottom: { marginBottom: spacing.md },
   readerStatus: { ...type.tiny, color: colors.faint, marginTop: spacing.sm, textTransform: 'none', letterSpacing: 0 },
-  manualRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center', marginTop: spacing.md },
-  input: { flex: 1, minHeight: 44, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, color: colors.text, paddingHorizontal: spacing.md, ...type.small },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },
+  sectionActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   sectionTitle: { ...type.h2, color: colors.text },
   sectionCount: { ...type.tiny, color: colors.accent, textTransform: 'none', letterSpacing: 0 },
+  clearAllButton: { paddingVertical: spacing.xs, paddingHorizontal: spacing.sm },
+  clearAllText: { ...type.tiny, color: colors.danger, fontWeight: '700', textTransform: 'none', letterSpacing: 0 },
   rfidRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.md },
   detailRow: { borderTopWidth: 1, borderTopColor: colors.border, paddingVertical: spacing.md },
   divider: { borderTopWidth: 1, borderTopColor: colors.border },
@@ -350,8 +415,6 @@ const createStyles = (colors: ColorPalette) => StyleSheet.create({
   summaryText: { ...type.tiny, color: colors.muted, marginTop: spacing.xs, textTransform: 'none', letterSpacing: 0 },
   submitButton: { marginBottom: spacing.xl },
   requestId: { ...type.tiny, color: colors.faint, fontFamily: fonts.mono, marginTop: spacing.sm, textTransform: 'none', letterSpacing: 0 },
-  successTitle: { ...type.h2, color: colors.new },
-  successText: { ...type.small, color: colors.text, marginTop: spacing.xs },
   errorTitle: { ...type.h2, color: colors.danger },
   errorText: { ...type.small, color: colors.text, marginTop: spacing.xs, lineHeight: 19 },
 });
