@@ -96,6 +96,13 @@ salin `.env.production.example` menjadi `.env.production`, atau build dengan:
 cd android && ENVFILE=.env.production ./gradlew assembleRelease
 ```
 
+Production saat ini memakai:
+
+```env
+# .env.production
+API_BASE_URL=https://rfid-inventory.getsensync.com
+```
+
 ### Cara pakai di lapangan
 
 1. Buka tab **Placement** dan tekan tombol fisik handheld untuk membaca RFID.

@@ -345,7 +345,7 @@ describe('settings storage', () => {
       operator: '',
       haptics: true,
       readerMode: 'sdk',
-      theme: 'dark',
+      theme: 'light',
     });
   });
 

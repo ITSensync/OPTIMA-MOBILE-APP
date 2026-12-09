@@ -7,7 +7,7 @@ export const DEFAULT_SETTINGS: Settings = {
   operator: '',
   haptics: true,
   readerMode: 'sdk',
-  theme: 'dark',
+  theme: 'light',
 };
 
 function isReaderMode(value: unknown): value is Settings['readerMode'] {

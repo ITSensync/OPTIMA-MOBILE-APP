@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import {
   DefaultTheme,
   DarkTheme,
@@ -8,6 +8,7 @@ import {
 } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DiagnosticsScreen } from '../screens/DiagnosticsScreen';
@@ -27,13 +28,13 @@ import type { PlacementTabParamList, RootStackParamList } from './types';
 const Tab = createBottomTabNavigator<PlacementTabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-const ICONS: Record<keyof PlacementTabParamList, string> = {
-  Placement: '▣',
-  Relocation: '↔',
-  Stocktake: '✓',
-  History: '≡',
-  Settings: '⚙',
-};
+const ICONS = {
+  Placement: { active: 'cube', inactive: 'cube-outline' },
+  Relocation: { active: 'swap-horizontal', inactive: 'swap-horizontal-outline' },
+  Stocktake: { active: 'checkbox', inactive: 'checkbox-outline' },
+  History: { active: 'time', inactive: 'time-outline' },
+  Settings: { active: 'settings', inactive: 'settings-outline' },
+} as const;
 
 function navigationTheme(mode: ThemeMode, colors: ColorPalette): Theme {
   const base = mode === 'light' ? DefaultTheme : DarkTheme;
@@ -70,9 +71,22 @@ function Tabs({ colors }: { colors: ColorPalette }) {
           },
         ],
         tabBarLabelStyle: styles.tabLabel,
-        tabBarIcon: ({ color }) => (
-          <Text style={[styles.tabIcon, { color }]}>{ICONS[route.name]}</Text>
+        tabBarItemStyle: styles.tabItem,
+        tabBarIcon: ({ color, focused, size }) => (
+          <View
+            style={[
+              styles.iconWrap,
+              focused && { backgroundColor: colors.accentSoft },
+            ]}
+          >
+            <Ionicons
+              name={ICONS[route.name][focused ? 'active' : 'inactive']}
+              color={color}
+              size={size ?? 22}
+            />
+          </View>
         ),
+        tabBarHideOnKeyboard: true,
       })}
     >
       <Tab.Screen name="Placement" component={PlacementScreen} options={{ title: 'Placement' }} />
@@ -114,9 +128,21 @@ export function AppNavigator() {
 const styles = StyleSheet.create({
   tabBar: {
     height: 64,
-    paddingTop: 6,
-    paddingBottom: 8,
+    paddingTop: 7,
+    paddingBottom: 7,
+    borderTopWidth: 1,
+    elevation: 10,
+    shadowOffset: { width: 0, height: -3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
   },
-  tabLabel: { fontSize: 11, fontWeight: '600' },
-  tabIcon: { fontSize: 19 },
+  tabItem: { paddingTop: 2 },
+  tabLabel: { fontSize: 10, fontWeight: '700', marginBottom: 1 },
+  iconWrap: {
+    minWidth: 42,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });
