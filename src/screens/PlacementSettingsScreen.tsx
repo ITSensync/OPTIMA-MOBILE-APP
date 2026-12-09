@@ -8,9 +8,12 @@ import { EmptyState } from '../components/EmptyState';
 import { Screen } from '../components/Screen';
 import type { Placement } from '../domain/types';
 import { deletePlacement, listPlacements, savePlacement } from '../storage/placementRepo';
-import { colors, fonts, radius, spacing, type } from '../theme';
+import { fonts, radius, spacing, type, type ColorPalette } from '../theme';
+import { useSettings, useThemeStyles } from '../state/SettingsProvider';
 
 export function PlacementSettingsScreen() {
+  const { colors } = useSettings();
+  const styles = useThemeStyles(createStyles);
   const [placements, setPlacements] = useState<Placement[]>([]);
   const [editingId, setEditingId] = useState<string | undefined>();
   const [room, setRoom] = useState('');
@@ -86,7 +89,7 @@ export function PlacementSettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorPalette) => StyleSheet.create({
   title: { ...type.title, color: colors.text },
   subtitle: { ...type.small, color: colors.muted, marginTop: 3, marginBottom: spacing.md },
   form: { marginBottom: spacing.lg },

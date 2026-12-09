@@ -19,9 +19,12 @@ import { relativeTime } from '../domain/datetime';
 import type { TagRecord } from '../domain/types';
 import type { RootStackParamList } from '../navigation/types';
 import { listTags } from '../storage/tagRepo';
-import { colors, fonts, spacing, type } from '../theme';
+import { fonts, spacing, type, type ColorPalette } from '../theme';
+import { useSettings, useThemeStyles } from '../state/SettingsProvider';
 
 export function TagsScreen() {
+  const { colors } = useSettings();
+  const styles = useThemeStyles(createStyles);
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [tags, setTags] = useState<TagRecord[]>([]);
@@ -123,7 +126,7 @@ export function TagsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorPalette) => StyleSheet.create({
   header: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
   title: { ...type.title, color: colors.text },
   subtitle: { ...type.small, color: colors.muted, marginTop: 2 },

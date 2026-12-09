@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, spacing, type } from '../theme';
+import { spacing, type, type ColorPalette } from '../theme';
+import { useThemeStyles } from '../state/SettingsProvider';
 
 type Props = {
   title: string;
@@ -9,6 +10,7 @@ type Props = {
 };
 
 export function EmptyState({ title, description, children }: Props) {
+  const styles = useThemeStyles(createStyles);
   return (
     <View style={styles.wrap}>
       <Text style={styles.glyph}>◎</Text>
@@ -21,7 +23,7 @@ export function EmptyState({ title, description, children }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorPalette) => StyleSheet.create({
   wrap: {
     alignItems: 'center',
     justifyContent: 'center',

@@ -345,6 +345,7 @@ describe('settings storage', () => {
       operator: '',
       haptics: true,
       readerMode: 'sdk',
+      theme: 'dark',
     });
   });
 
@@ -357,6 +358,16 @@ describe('settings storage', () => {
     const settings = require('../src/storage/settingsRepo');
     await expect(settings.loadSettings()).resolves.toMatchObject({
       readerMode: 'sdk',
+    });
+  });
+
+  it('menyimpan dan memulihkan pilihan tema', async () => {
+    const settings = require('../src/storage/settingsRepo');
+    await expect(settings.saveSettings({ theme: 'light' })).resolves.toMatchObject({
+      theme: 'light',
+    });
+    await expect(settings.loadSettings()).resolves.toMatchObject({
+      theme: 'light',
     });
   });
 });

@@ -11,11 +11,13 @@ import { missingProductFields } from '../domain/product';
 import type { PendingPlacement } from '../domain/types';
 import type { RootStackParamList } from '../navigation/types';
 import { listPendingPlacements } from '../storage/pendingPlacementRepo';
-import { colors, fonts, radius, spacing, type } from '../theme';
+import { fonts, radius, spacing, type, type ColorPalette } from '../theme';
+import { useThemeStyles } from '../state/SettingsProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Notifications'>;
 
 export function NotificationsScreen({ navigation }: Props) {
+  const styles = useThemeStyles(createStyles);
   const [pending, setPending] = useState<PendingPlacement[]>([]);
   const [now, setNow] = useState(Date.now());
 
@@ -68,7 +70,7 @@ export function NotificationsScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorPalette) => StyleSheet.create({
   title: { ...type.title, color: colors.text },
   subtitle: { ...type.small, color: colors.muted, marginTop: 3, marginBottom: spacing.md },
   card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.sm },

@@ -31,7 +31,7 @@ import { isProductComplete, missingProductFields, parseQuantity, PRODUCT_UNITS, 
 import type { InventoryOperation, Placement } from '../domain/types';
 import type { RootStackParamList } from '../navigation/types';
 import { useUhfReader } from '../reader/useUhfReader';
-import { useSettings } from '../state/SettingsProvider';
+import { useSettings, useThemeStyles } from '../state/SettingsProvider';
 import { playScanFeedback } from '../reader/scanFeedback';
 import {
   commitInventoryOperation,
@@ -45,7 +45,7 @@ import {
 } from '../storage/pendingPlacementRepo';
 import { getTag } from '../storage/tagRepo';
 import { listPlacements } from '../storage/placementRepo';
-import { colors, fonts, radius, spacing, type } from '../theme';
+import { fonts, radius, spacing, type, type ColorPalette } from '../theme';
 
 type ScannedItem = {
   epc: string;
@@ -68,7 +68,8 @@ export function InventoryScreen() {
   const focused = useIsFocused();
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { settings } = useSettings();
+  const { settings, colors } = useSettings();
+  const styles = useThemeStyles(createStyles);
   const [operation, setOperation] = useState<InventoryOperation>('inbound');
   const [items, setItems] = useState<ScannedItem[]>([]);
   const [room, setRoom] = useState('');
@@ -602,7 +603,7 @@ export function InventoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorPalette) => StyleSheet.create({
   title: { ...type.title, color: colors.text },
   pageHeader: {
     flexDirection: 'row',

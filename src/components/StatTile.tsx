@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing, type } from '../theme';
+import { radius, spacing, type, type ColorPalette } from '../theme';
+import { useSettings, useThemeStyles } from '../state/SettingsProvider';
 
 type Props = {
   label: string;
@@ -9,11 +10,14 @@ type Props = {
   accent?: string;
 };
 
-export function StatTile({ label, value, hint, accent = colors.text }: Props) {
+export function StatTile({ label, value, hint, accent }: Props) {
+  const { colors } = useSettings();
+  const styles = useThemeStyles(createStyles);
+  const valueColor = accent ?? colors.text;
   return (
     <View style={styles.tile}>
       <Text style={styles.label}>{label}</Text>
-      <Text style={[styles.value, { color: accent }]} numberOfLines={1}>
+        <Text style={[styles.value, { color: valueColor }]} numberOfLines={1}>
         {value}
       </Text>
       {hint ? (
@@ -26,10 +30,11 @@ export function StatTile({ label, value, hint, accent = colors.text }: Props) {
 }
 
 export function StatRow({ children }: { children: React.ReactNode }) {
+  const styles = useThemeStyles(createStyles);
   return <View style={styles.row}>{children}</View>;
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorPalette) => StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.sm },
   tile: {
     flex: 1,

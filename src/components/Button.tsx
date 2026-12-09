@@ -7,7 +7,8 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { colors, radius, spacing, type } from '../theme';
+import { radius, spacing, type, type ColorPalette } from '../theme';
+import { useThemeStyles } from '../state/SettingsProvider';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
@@ -30,6 +31,7 @@ export function Button({
   style,
   compact = false,
 }: Props) {
+  const { colors, styles } = useThemeStyles(createStyles);
   const isDisabled = disabled || loading;
 
   return (
@@ -69,27 +71,30 @@ export function Button({
   );
 }
 
-const styles = StyleSheet.create({
-  base: {
-    minHeight: 48,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
-    borderWidth: 1,
-    borderColor: 'transparent',
-  },
-  compact: { minHeight: 38, paddingHorizontal: spacing.md },
-  primary: { backgroundColor: colors.accent },
-  secondary: { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-  ghost: { backgroundColor: 'transparent', borderColor: colors.border },
-  danger: {
-    backgroundColor: colors.dangerSoft,
-    borderColor: 'rgba(248,113,113,0.5)',
-  },
-  pressed: { opacity: 0.75 },
-  disabled: { opacity: 0.45 },
-  label: { ...type.body, color: colors.text, fontWeight: '700' },
-  labelPrimary: { color: colors.bg },
-  labelDanger: { color: colors.danger },
+const createStyles = (colors: ColorPalette) => ({
+  styles: StyleSheet.create({
+    base: {
+      minHeight: 48,
+      borderRadius: radius.md,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: spacing.lg,
+      borderWidth: 1,
+      borderColor: 'transparent',
+    },
+    compact: { minHeight: 38, paddingHorizontal: spacing.md },
+    primary: { backgroundColor: colors.accent },
+    secondary: { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+    ghost: { backgroundColor: 'transparent', borderColor: colors.border },
+    danger: {
+      backgroundColor: colors.dangerSoft,
+      borderColor: colors.danger,
+    },
+    pressed: { opacity: 0.75 },
+    disabled: { opacity: 0.45 },
+    label: { ...type.body, color: colors.text, fontWeight: '700' as const },
+    labelPrimary: { color: colors.bg },
+    labelDanger: { color: colors.danger },
+  }),
+  colors,
 });

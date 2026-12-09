@@ -17,7 +17,8 @@ import { formatEpc } from '../domain/epc';
 import type { InventoryHistoryEntry, InventoryTransaction } from '../domain/types';
 import { listInventoryTransactions } from '../storage/inventoryRepo';
 import { listInventoryHistory } from '../storage/inventoryHistoryRepo';
-import { colors, fonts, radius, spacing, type } from '../theme';
+import { fonts, radius, spacing, type, type ColorPalette } from '../theme';
+import { useSettings, useThemeStyles } from '../state/SettingsProvider';
 
 type Filter = 'all' | 'tag_registered' | 'inbound' | 'relocation' | 'outbound';
 const FILTERS: Array<{ key: Filter; label: string }> = [
@@ -29,6 +30,8 @@ const FILTERS: Array<{ key: Filter; label: string }> = [
 ];
 
 export function HistoryScreen() {
+  const { colors } = useSettings();
+  const styles = useThemeStyles(createStyles);
   const [entries, setEntries] = useState<InventoryHistoryEntry[]>([]);
   const [days, setDays] = useState<string[]>([]);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
@@ -124,6 +127,7 @@ export function HistoryScreen() {
 }
 
 function HistoryRow({ entry }: { entry: InventoryHistoryEntry }) {
+  const styles = useThemeStyles(createStyles);
   const title = entry.kind === 'tag_registered'
     ? 'TAG BARU TERDAFTAR'
     : entry.kind.toUpperCase();
@@ -146,7 +150,7 @@ function HistoryRow({ entry }: { entry: InventoryHistoryEntry }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorPalette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg, paddingTop: spacing.md },
   header: { paddingHorizontal: spacing.lg },
   title: { ...type.title, color: colors.text },

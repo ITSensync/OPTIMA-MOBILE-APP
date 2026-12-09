@@ -29,7 +29,8 @@ import {
 } from '../storage/placementSubmissionRepo';
 import { localDateTime } from '../domain/datetime';
 import { errorMessage as placementErrorMessage, previewItemMessage } from '../domain/placementErrors';
-import { colors, fonts, radius, spacing, type } from '../theme';
+import { fonts, radius, spacing, type, type ColorPalette } from '../theme';
+import { useThemeStyles } from '../state/SettingsProvider';
 import { getPendingRelocationSubmission } from '../storage/relocationSubmissionRepo';
 
 type SubmitState = 'idle' | 'loading' | 'success' | 'error';
@@ -50,6 +51,7 @@ function clientRequestId(): string {
 export function PlacementScreen() {
   const focused = useIsFocused();
   const { settings } = useSettings();
+  const styles = useThemeStyles(createStyles);
   const [scannedRfidNumbers, setScannedRfidNumbers] = useState<string[]>([]);
   const [validatedItems, setValidatedItems] = useState<PreviewItem[]>([]);
   const [preview, setPreview] = useState<PreviewData | null>(null);
@@ -256,7 +258,8 @@ export function PlacementScreen() {
       <View style={styles.header}>
         <View style={styles.headerMain}>
           <Text style={styles.title}>Placement</Text>
-          <Text style={styles.subtitle}>Tempatkan hasil repacking ke rak active.</Text>
+         <Text style={styles.subtitle}>Tempatkan hasil repacking ke rak active.</Text>
+          <Text style={styles.flow}>1 Scan  ·  2 Validasi  ·  3 Pilih rak  ·  4 Submit</Text>
         </View>
         <Badge label={`${scannedRfidNumbers.length} RFID`} variant="accent" />
       </View>
@@ -412,12 +415,13 @@ export function PlacementScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorPalette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: spacing.lg, paddingTop: spacing.md },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.lg },
   headerMain: { flex: 1 },
   title: { ...type.title, color: colors.text },
   subtitle: { ...type.small, color: colors.muted, marginTop: spacing.xs },
+  flow: { ...type.tiny, color: colors.accent, marginTop: spacing.sm, textTransform: 'none', letterSpacing: 0 },
   card: { marginBottom: spacing.md },
   cardTitle: { ...type.h2, color: colors.text },
   helper: { ...type.tiny, color: colors.muted, marginTop: spacing.xs, textTransform: 'none', letterSpacing: 0, lineHeight: 17 },

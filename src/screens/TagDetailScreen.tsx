@@ -14,11 +14,13 @@ import { localDateTime } from '../domain/datetime';
 import type { TagRecord } from '../domain/types';
 import type { RootStackParamList } from '../navigation/types';
 import { deleteTag, getTag } from '../storage/tagRepo';
-import { colors, fonts, spacing } from '../theme';
+import { fonts, spacing, type ColorPalette } from '../theme';
+import { useThemeStyles } from '../state/SettingsProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'TagDetail'>;
 
 export function TagDetailScreen({ route, navigation }: Props) {
+  const styles = useThemeStyles(createStyles);
   const { epc } = route.params;
   const [tag, setTag] = useState<TagRecord | null>(null);
 
@@ -136,7 +138,7 @@ export function TagDetailScreen({ route, navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorPalette) => StyleSheet.create({
   topRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',

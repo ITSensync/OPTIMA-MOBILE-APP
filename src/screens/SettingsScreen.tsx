@@ -19,7 +19,7 @@ import { Screen } from '../components/Screen';
 import { APP_VERSION } from '../config';
 import type { ReaderMode } from '../domain/types';
 import type { RootStackParamList } from '../navigation/types';
-import { useSettings } from '../state/SettingsProvider';
+import { useSettings, useThemeStyles } from '../state/SettingsProvider';
 import { inventoryHistoryToCsv, shareCsv } from '../storage/export';
 import { clearLogs, flushLogs } from '../storage/logRepo';
 import { clearInventoryTransactions, listInventoryTransactions } from '../storage/inventoryRepo';
@@ -27,17 +27,23 @@ import { listInventoryHistory } from '../storage/inventoryHistoryRepo';
 import { clearInventoryHistory } from '../storage/inventoryHistoryRepo';
 import { clearPendingPlacements } from '../storage/pendingPlacementRepo';
 import { clearTags, countTags } from '../storage/tagRepo';
-import { colors, fonts, radius, spacing, type } from '../theme';
+import { fonts, radius, spacing, type, type ColorPalette, type ThemeMode } from '../theme';
 
 const READER_MODES: Array<{ key: ReaderMode; label: string }> = [
   { key: 'sdk', label: 'UHF internal (EL-UHF-RH02)' },
   { key: 'mock', label: 'Simulasi' },
 ];
 
+const THEME_MODES: Array<{ key: ThemeMode; label: string; hint: string }> = [
+  { key: 'dark', label: 'Gelap', hint: 'Nyaman untuk area gudang dan penggunaan malam.' },
+  { key: 'light', label: 'Terang', hint: 'Kontras jelas untuk area dengan pencahayaan tinggi.' },
+];
+
 export function SettingsScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { settings, update } = useSettings();
+  const { settings, update, colors } = useSettings();
+  const styles = useThemeStyles(createStyles);
   const [tags, setTags] = useState(0);
   const [reads, setReads] = useState(0);
   const [operator, setOperator] = useState(settings.operator);
@@ -140,6 +146,29 @@ export function SettingsScreen() {
       </Card>
 
       <Card style={styles.card}>
+        <Text style={styles.cardTitle}>Tampilan aplikasi</Text>
+        <Text style={styles.cardHint}>Pilih tampilan yang paling nyaman untuk kondisi kerja Anda.</Text>
+        {THEME_MODES.map(mode => {
+          const active = settings.theme === mode.key;
+          return (
+            <Pressable
+              key={mode.key}
+              onPress={() => void update({ theme: mode.key })}
+              style={[styles.modeRow, active && styles.modeRowActive]}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: active }}
+            >
+              <View style={styles.modeMain}>
+                <Text style={[styles.modeLabel, active && styles.modeLabelActive]}>{mode.label}</Text>
+                <Text style={styles.cardHint}>{mode.hint}</Text>
+              </View>
+              {active ? <Badge label="AKTIF" variant="accent" /> : null}
+            </Pressable>
+          );
+        })}
+      </Card>
+
+      <Card style={styles.card}>
         <Text style={styles.cardTitle}>Sumber reader</Text>
         {READER_MODES.map(mode => {
           const active = settings.readerMode === mode.key;
@@ -173,7 +202,7 @@ export function SettingsScreen() {
           <Switch
             value={settings.haptics}
             onValueChange={value => update({ haptics: value })}
-            trackColor={{ false: colors.border, true: 'rgba(45,212,191,0.5)' }}
+            trackColor={{ false: colors.border, true: colors.accentSoft }}
             thumbColor={settings.haptics ? colors.accent : colors.faint}
           />
         </View>
@@ -239,7 +268,7 @@ export function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorPalette) => StyleSheet.create({
   title: { ...type.title, color: colors.text },
   subtitle: {
     ...type.small,

@@ -7,9 +7,12 @@ import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
 import { groupPlacementHistory, movementLabel, placementStatusLabel, type PlacementHistoryGroup } from '../domain/placement';
 import { localDateTime } from '../domain/datetime';
-import { colors, fonts, radius, spacing, type } from '../theme';
+import { fonts, radius, spacing, type, type ColorPalette } from '../theme';
+import { useSettings, useThemeStyles } from '../state/SettingsProvider';
 
 export function PlacementHistoryScreen() {
+  const { colors } = useSettings();
+  const styles = useThemeStyles(createStyles);
   const [groups, setGroups] = useState<PlacementHistoryGroup[]>([]);
   const [error, setError] = useState<string>();
   const [refreshing, setRefreshing] = useState(false);
@@ -51,6 +54,7 @@ export function PlacementHistoryScreen() {
       <View style={styles.header}>
         <Text style={styles.title}>History aktivitas</Text>
         <Text style={styles.subtitle}>Ringkasan placement dan relocation dari backend.</Text>
+        <Text style={styles.helper}>Tarik ke bawah untuk memperbarui data terbaru.</Text>
       </View>
       {error ? (
         <View style={styles.errorBox}>
@@ -72,6 +76,7 @@ export function PlacementHistoryScreen() {
 }
 
 function HistoryRow({ group }: { group: PlacementHistoryGroup }) {
+  const styles = useThemeStyles(createStyles);
   const rack = group.rack ? `${group.rack.code}${group.rack.name ? ` · ${group.rack.name}` : ''}` : 'Rak tidak tersedia';
   const fromRacks = group.fromRacks.map(item => `${item.code}${item.name ? ` · ${item.name}` : ''}`).join(', ');
   const statuses = group.statuses.map(placementStatusLabel).join(', ');
@@ -91,11 +96,12 @@ function HistoryRow({ group }: { group: PlacementHistoryGroup }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorPalette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   header: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
   title: { ...type.title, color: colors.text },
   subtitle: { ...type.small, color: colors.muted, marginTop: spacing.xs },
+  helper: { ...type.tiny, color: colors.faint, marginTop: spacing.xs, textTransform: 'none', letterSpacing: 0 },
   listContent: { paddingHorizontal: spacing.lg, paddingVertical: spacing.lg, paddingBottom: spacing.xxl, flexGrow: 1 },
   row: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.sm },
   action: { ...type.tiny, color: colors.accent, fontWeight: '700', textTransform: 'none', letterSpacing: 0 },

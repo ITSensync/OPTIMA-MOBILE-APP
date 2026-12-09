@@ -17,9 +17,11 @@ import { clearInventoryTransactions, listInventoryTransactions } from '../storag
 import { clearInventoryHistory, listInventoryHistory } from '../storage/inventoryHistoryRepo';
 import { clearPendingPlacements } from '../storage/pendingPlacementRepo';
 import { clearTags, countTags } from '../storage/tagRepo';
-import { colors, spacing, type } from '../theme';
+import { spacing, type, type ColorPalette } from '../theme';
+import { useThemeStyles } from '../state/SettingsProvider';
 
 export function DiagnosticsScreen() {
+  const styles = useThemeStyles(createStyles);
   const [stats, setStats] = useState({ tags: 0, reads: 0, keys: 0, bytes: 0 });
 
   const loadStats = useCallback(async () => {
@@ -117,7 +119,7 @@ export function DiagnosticsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorPalette) => StyleSheet.create({
   card: { marginTop: spacing.md },
   cardTitle: { ...type.h2, color: colors.text },
   hint: { ...type.small, color: colors.muted, lineHeight: 19, marginTop: 2 },

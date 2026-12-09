@@ -16,11 +16,14 @@ import { commitInventoryOperation, completeExistingTagDetails } from '../storage
 import { listPendingPlacements, removePendingPlacements, updatePendingPlacement } from '../storage/pendingPlacementRepo';
 import { listPlacements } from '../storage/placementRepo';
 import { getTag } from '../storage/tagRepo';
-import { colors, radius, spacing, type } from '../theme';
+import { radius, spacing, type, type ColorPalette } from '../theme';
+import { useSettings, useThemeStyles } from '../state/SettingsProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PendingPlacement'>;
 
 export function PendingPlacementScreen({ route, navigation }: Props) {
+  const { colors } = useSettings();
+  const styles = useThemeStyles(createStyles);
   const { epc } = route.params;
   const [pending, setPending] = useState<PendingPlacement | null>(null);
   const [tag, setTag] = useState<TagRecord | null>(null);
@@ -145,7 +148,7 @@ export function PendingPlacementScreen({ route, navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorPalette) => StyleSheet.create({
   title: { ...type.title, color: colors.text },
   card: { marginTop: spacing.md, marginBottom: spacing.lg },
   label: { ...type.small, color: colors.text, fontWeight: '700', marginBottom: spacing.xs, marginTop: spacing.sm },

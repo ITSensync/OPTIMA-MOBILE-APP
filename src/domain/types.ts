@@ -5,6 +5,8 @@
  * sesuai kebutuhan verifikasi pembacaan. `readCount` disimpan karena dipakai
  * untuk membuktikan dedupe bekerja, bukan untuk ditampilkan sebagai data bisnis.
  */
+import type { ThemeMode } from '../theme';
+
 
 export type TagRecord = {
   /** EPC tag, sudah dinormalisasi (hex uppercase tanpa separator). */
@@ -97,6 +99,8 @@ export type Settings = {
   haptics: boolean;
   /** Sumber data reader yang aktif. */
   readerMode: ReaderMode;
+  /** Tema tampilan aplikasi. */
+  theme: ThemeMode;
 };
 
 export type ScanOutcome = {

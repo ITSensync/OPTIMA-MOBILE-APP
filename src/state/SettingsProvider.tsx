@@ -7,6 +7,7 @@ import React, {
   useState,
 } from 'react';
 import type { Settings } from '../domain/types';
+import { getColors, type ColorPalette, type ThemeMode } from '../theme';
 import {
   DEFAULT_SETTINGS,
   loadSettings,
@@ -16,12 +17,21 @@ import {
 type SettingsContextValue = {
   settings: Settings;
   ready: boolean;
+  colors: ColorPalette;
+  theme: ThemeMode;
   update: (patch: Partial<Settings>) => Promise<void>;
 };
+
+export function useThemeStyles<T>(factory: (colors: ColorPalette) => T): T {
+  const { colors } = useSettings();
+  return useMemo(() => factory(colors), [colors, factory]);
+}
 
 const SettingsContext = createContext<SettingsContextValue>({
   settings: DEFAULT_SETTINGS,
   ready: false,
+  colors: getColors(DEFAULT_SETTINGS.theme),
+  theme: DEFAULT_SETTINGS.theme,
   update: async () => {},
 });
 
@@ -53,7 +63,13 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ settings, ready, update }),
+    () => ({
+      settings,
+      ready,
+      colors: getColors(settings.theme),
+      theme: settings.theme,
+      update,
+    }),
     [settings, ready, update],
   );
 

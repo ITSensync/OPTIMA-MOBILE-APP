@@ -9,19 +9,20 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { SettingsProvider, useSettings } from './src/state/SettingsProvider';
-import { colors } from './src/theme';
 
 function AppContent() {
-  const { ready } = useSettings();
+  const { ready, colors: palette, theme } = useSettings();
 
   return (
     <>
-      <StatusBar barStyle="light-content" />
+      <StatusBar
+        barStyle={theme === 'dark' ? 'light-content' : 'dark-content'}
+      />
       {ready ? (
         <AppNavigator />
       ) : (
-        <View style={styles.loading}>
-          <ActivityIndicator color={colors.accent} size="large" />
+        <View style={[styles.loading, { backgroundColor: palette.bg }]}>
+          <ActivityIndicator color={palette.accent} size="large" />
         </View>
       )}
     </>
@@ -45,6 +46,5 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.bg,
   },
 });

@@ -50,7 +50,8 @@ import {
   getPendingStocktakeScan,
   savePendingStocktakeScan,
 } from '../storage/stocktakeRepo';
-import { colors, fonts, radius, spacing, type } from '../theme';
+import { fonts, radius, spacing, type, type ColorPalette } from '../theme';
+import { useThemeStyles } from '../state/SettingsProvider';
 
 type SubmitState = 'idle' | 'loading' | 'success' | 'error';
 
@@ -115,7 +116,8 @@ function displayDate(value?: string | null): string {
 
 export function StocktakeScreen() {
   const focused = useIsFocused();
-  const { settings } = useSettings();
+  const { settings, colors } = useSettings();
+  const styles = useThemeStyles(createStyles);
   const [sessions, setSessions] = useState<StocktakeSession[]>([]);
   const [activeReport, setActiveReport] = useState<StocktakeReport | null>(
     null,
@@ -474,6 +476,7 @@ export function StocktakeScreen() {
             <Text style={styles.subtitle}>
               Laporkan kondisi inventory tanpa mengubah stok atau rak.
             </Text>
+            <Text style={styles.flow}>1 Buat sesi  ·  2 Scan  ·  3 Review  ·  4 Submit</Text>
           </View>
           <Badge label={`${sessions.length} sesi`} variant="accent" />
         </View>
@@ -891,9 +894,11 @@ function Stat({
   value: number;
   variant: 'new' | 'old' | 'danger' | 'accent';
 }) {
+  const { colors } = useSettings();
+  const styles = useThemeStyles(createStyles);
   return (
     <View style={styles.stat}>
-      <Text style={styles.statValue}>{value}</Text>
+          <Text style={styles.statValue}>{value}</Text>
       <Text
         style={[
           styles.statLabel,
@@ -916,6 +921,7 @@ function Stat({
 }
 
 function StocktakeItemRow({ item }: { item: StocktakeItem }) {
+  const styles = useThemeStyles(createStyles);
   return (
     <View style={styles.detailRow}>
       <View style={styles.itemMain}>
@@ -942,7 +948,7 @@ function StocktakeItemRow({ item }: { item: StocktakeItem }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorPalette) => StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.bg,
@@ -958,6 +964,7 @@ const styles = StyleSheet.create({
   headerMain: { flex: 1 },
   title: { ...type.title, color: colors.text },
   subtitle: { ...type.small, color: colors.muted, marginTop: spacing.xs },
+  flow: { ...type.tiny, color: colors.accent, marginTop: spacing.sm, textTransform: 'none', letterSpacing: 0 },
   card: { marginBottom: spacing.md },
   cardTitle: { ...type.h2, color: colors.text },
   helper: {

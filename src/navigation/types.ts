@@ -5,14 +5,10 @@ export type PlacementTabParamList = {
   Relocation: undefined;
   Stocktake: undefined;
   History: undefined;
-};
-
-export type TabParamList = {
-  Inventory: undefined;
-  Tags: undefined;
-  History: undefined;
   Settings: undefined;
 };
+
+export type TabParamList = PlacementTabParamList;
 
 export type RootStackParamList = {
   Main: NavigatorScreenParams<TabParamList> | undefined;

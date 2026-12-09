@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { Placement } from '../domain/types';
-import { colors, radius, spacing, type } from '../theme';
+import { radius, spacing, type, type ColorPalette } from '../theme';
+import { useThemeStyles } from '../state/SettingsProvider';
 import { Button } from './Button';
 import { Card } from './Card';
 
@@ -14,6 +15,7 @@ type Props = {
 };
 
 export function PlacementPicker({ placements, selectedId, onSelect, onManage }: Props) {
+  const styles = useThemeStyles(createStyles);
   const [visible, setVisible] = useState(false);
   const selected = placements.find(item => item.id === selectedId);
 
@@ -59,7 +61,7 @@ export function PlacementPicker({ placements, selectedId, onSelect, onManage }: 
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorPalette) => StyleSheet.create({
   trigger: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, minHeight: 62 },
   triggerText: { flex: 1 },
   label: { ...type.tiny, color: colors.muted, textTransform: 'none', letterSpacing: 0 },

@@ -29,8 +29,9 @@ import {
   type PendingRelocationSubmission,
 } from '../storage/relocationSubmissionRepo';
 import { getPendingPlacementSubmission } from '../storage/placementSubmissionRepo';
-import { colors, fonts, radius, spacing, type } from '../theme';
+import { fonts, radius, spacing, type, type ColorPalette } from '../theme';
 import { Screen } from '../components/Screen';
+import { useThemeStyles } from '../state/SettingsProvider';
 
 type SubmitState = 'idle' | 'loading' | 'success' | 'error';
 
@@ -53,7 +54,8 @@ function expiryLabel(value?: string | null): string {
 
 export function RelocationScreen() {
   const focused = useIsFocused();
-  const { settings } = useSettings();
+  const { settings, colors } = useSettings();
+  const styles = useThemeStyles(createStyles);
   const [racks, setRacks] = useState<Rack[]>([]);
   const [targetRack, setTargetRack] = useState<Rack | null>(null);
   const [scannedRfidNumbers, setScannedRfidNumbers] = useState<string[]>([]);
@@ -234,6 +236,7 @@ export function RelocationScreen() {
         <View style={styles.headerMain}>
           <Text style={styles.title}>Relocation</Text>
           <Text style={styles.subtitle}>Pindahkan barang placed ke rak active lain.</Text>
+          <Text style={styles.flow}>1 Pilih tujuan  ·  2 Scan  ·  3 Review  ·  4 Konfirmasi</Text>
         </View>
         <Badge label={`${scannedRfidNumbers.length} RFID`} variant="accent" />
       </View>
@@ -303,12 +306,13 @@ export function RelocationScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorPalette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: spacing.lg, paddingTop: spacing.md },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.lg },
   headerMain: { flex: 1 },
   title: { ...type.title, color: colors.text },
   subtitle: { ...type.small, color: colors.muted, marginTop: spacing.xs },
+  flow: { ...type.tiny, color: colors.accent, marginTop: spacing.sm, textTransform: 'none', letterSpacing: 0 },
   card: { marginBottom: spacing.md },
   cardTitle: { ...type.h2, color: colors.text },
   helper: { ...type.tiny, color: colors.muted, marginTop: spacing.xs, textTransform: 'none', letterSpacing: 0, lineHeight: 17 },
